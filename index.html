@@ -164,7 +164,7 @@
         <div class="flex-1 overflow-y-auto pb-8 px-4 space-y-8 scroll-smooth">
             
             <!-- Quick View Stats -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div id="quick-stats-strip" class="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <!-- DSA & Target -->
                 <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-7 shadow-sm border border-transparent hover:border-themePrimary/20 transition-all group relative overflow-hidden">
                     <div class="absolute top-0 right-0 w-24 h-24 bg-themePrimary/5 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>
@@ -177,7 +177,7 @@
                     </div>
                     <div class="relative z-10">
                         <p id="stat-dsa" class="text-5xl font-black text-themeDark dark:text-white mb-2">0</p>
-                        <p class="text-[11px] font-bold text-themeLight dark:text-gray-400 uppercase tracking-widest">DSA Solved</p>
+                        <p id="stat-dsa-label" class="text-[11px] font-bold text-themeLight dark:text-gray-400 uppercase tracking-widest">DSA Solved</p>
                         <div class="w-full h-2 mt-4 bg-themeLightest dark:bg-gray-800 rounded-full overflow-hidden">
                             <div id="stat-dsa-bar" class="progress-fill h-full bg-gradient-to-r from-themePrimary to-themeLight" style="width: 0%"></div>
                         </div>
@@ -195,7 +195,7 @@
                     </div>
                     <div>
                         <p id="stat-aptitude" class="text-5xl font-black text-themeDark dark:text-white mb-2">0</p>
-                        <p class="text-[11px] font-bold text-themeLight dark:text-gray-400 uppercase tracking-widest">Aptitude Today</p>
+                        <p id="stat-aptitude-label" class="text-[11px] font-bold text-themeLight dark:text-gray-400 uppercase tracking-widest">Aptitude Today</p>
                         <div class="w-full h-2 mt-4 bg-themeLightest dark:bg-gray-800 rounded-full overflow-hidden">
                             <div id="stat-aptitude-bar" class="progress-fill h-full bg-gradient-to-r from-yellow-400 to-yellow-600" style="width: 0%"></div>
                         </div>
@@ -208,7 +208,7 @@
                         <div class="w-12 h-12 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-500 flex items-center justify-center text-xl"><i class="fa-solid fa-circle-check"></i></div>
                         <div id="completion-percentage" class="text-2xl font-black text-green-600 dark:text-green-400">0%</div>
                     </div>
-                    <p class="text-sm font-black text-themeDark dark:text-white mb-3">Overall Efficiency</p>
+                    <p id="quick-summary-title" class="text-sm font-black text-themeDark dark:text-white mb-3">Overall Efficiency</p>
                     <div class="w-full h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                         <div id="overall-progress-bar" class="progress-fill h-full bg-gradient-to-r from-green-400 to-green-600" style="width: 0%"></div>
                     </div>
@@ -222,13 +222,13 @@
                     <div class="flex justify-between items-start relative z-10">
                         <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center text-xl shadow-inner"><i class="fa-solid fa-trophy"></i></div>
                         <div class="text-right">
-                            <span class="text-[9px] font-black text-white/50 uppercase tracking-[0.2em] block">All-Time Best</span>
+                            <span id="best-label" class="text-[9px] font-black text-white/50 uppercase tracking-[0.2em] block">All-Time Best</span>
                             <span id="best-streak" class="text-xs font-black text-themeLightest">0 Days</span>
                         </div>
                     </div>
                     <div class="relative z-10 mt-6">
                         <p id="stat-streak" class="text-5xl font-black mb-1">0 <span class="text-lg opacity-60">Days</span></p>
-                        <p class="text-[10px] font-black text-themeLightest/60 uppercase tracking-[0.2em]">Current Streak</p>
+                        <p id="streak-caption" class="text-[10px] font-black text-themeLightest/60 uppercase tracking-[0.2em]">Current Streak</p>
                     </div>
                 </div>
             </div>

@@ -89,6 +89,7 @@ const DOM = {
     completionBadge: document.getElementById('completion-badge'),
     completionPercentage: document.getElementById('completion-percentage'),
     targetFeedback: document.getElementById('target-feedback'),
+    quickSummaryTitle: document.getElementById('quick-summary-title'),
     targetDsaText: document.getElementById('target-dsa-text'),
     targetAptitudeText: document.getElementById('target-aptitude-text'),
     todayTargetSummary: document.getElementById('today-target-summary'),
@@ -99,11 +100,15 @@ const DOM = {
     statusText: document.getElementById('status-text'),
 
     statDsa: document.getElementById('stat-dsa'),
+    statDsaLabel: document.getElementById('stat-dsa-label'),
     statAptitude: document.getElementById('stat-aptitude'),
+    statAptitudeLabel: document.getElementById('stat-aptitude-label'),
     statDsaBar: document.getElementById('stat-dsa-bar'),
     statAptitudeBar: document.getElementById('stat-aptitude-bar'),
     statStreak: document.getElementById('stat-streak'),
     bestStreak: document.getElementById('best-streak'),
+    bestLabel: document.getElementById('best-label'),
+    streakCaption: document.getElementById('streak-caption'),
 
     dsaPerc: document.getElementById('dsa-perc'),
     aptitudePerc: document.getElementById('apt-perc'),
@@ -135,7 +140,8 @@ const DOM = {
 
 const APP_STATE = {
     previousStreak: 0,
-    adaptiveAction: 'stable'
+    adaptiveAction: 'stable',
+    activeTab: 'dashboard'
 };
 
 // --- 3) STORAGE ---
@@ -331,6 +337,32 @@ const Logic = {
         return Math.min(100, Math.round((value / ceiling) * 100));
     },
 
+    getChecklistProgress() {
+        const saved = Storage.get('cs_checklist', {});
+        const total = DOM.csChecks.length;
+        const completed = DOM.csChecks.reduce((sum, check) => {
+            const key = check.getAttribute('data-key');
+            return sum + (saved[key] ? 1 : 0);
+        }, 0);
+        const pending = Math.max(total - completed, 0);
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+        return { completed, pending, total, percent };
+    },
+
+    getActivePhaseSnapshot() {
+        const now = new Date();
+        const phase = PHASES.find(item => item.month === now.getMonth()) || null;
+        if (!phase) return null;
+        const totals = Logic.getMonthTotals(phase.month, now.getFullYear());
+        const dsaProgress = Logic.getRangeProgress(totals.dsa, phase.targets.dsaMin, phase.targets.dsaMax);
+        const aptitudeProgress = Logic.getRangeProgress(totals.aptitude, phase.targets.aptitudeMin, phase.targets.aptitudeMax);
+        return {
+            phase,
+            totals,
+            percent: Math.round((dsaProgress + aptitudeProgress) / 2)
+        };
+    },
+
     getStatusText(completion, hasProgress, isBadDay) {
         if (!hasProgress) return "Start your day";
         if (isBadDay) return "Minimum survival mode active.";
@@ -461,6 +493,83 @@ const UI = {
         return { current, best };
     },
 
+    renderTopStripContext(today, targets) {
+        const tab = APP_STATE.activeTab;
+        const completion = Logic.calculateDailyTargetCompletion(today, targets);
+        const routine = Storage.get('daily_routine', DEFAULT_ROUTINE);
+        const habitsDone = (today.workout ? 1 : 0) + (today.english ? 1 : 0);
+
+        // Baseline labels (overview/tracker behavior).
+        DOM.targetDsaText.textContent = `${targets.dsa} Problems`;
+        DOM.targetAptitudeText.textContent = `${targets.aptitude} Questions`;
+        DOM.statDsaLabel.textContent = 'DSA Solved';
+        DOM.statAptitudeLabel.textContent = 'Aptitude Today';
+        DOM.quickSummaryTitle.textContent = 'Overall Efficiency';
+        DOM.bestLabel.textContent = 'All-Time Best';
+        DOM.streakCaption.textContent = 'Current Streak';
+
+        if (tab === 'routine') {
+            DOM.targetDsaText.textContent = 'Daily Timeline';
+            DOM.targetAptitudeText.textContent = 'Core Habits';
+            DOM.statDsa.textContent = String(routine.length);
+            DOM.statAptitude.textContent = String(habitsDone);
+            DOM.statDsaLabel.textContent = 'Routine Blocks';
+            DOM.statAptitudeLabel.textContent = 'Habits Checked';
+            DOM.statDsaBar.style.width = `${Math.min(100, Math.round((routine.length / 14) * 100))}%`;
+            DOM.statAptitudeBar.style.width = `${Math.round((habitsDone / 2) * 100)}%`;
+            DOM.quickSummaryTitle.textContent = 'Routine Alignment';
+            DOM.targetFeedback.textContent = `You completed ${completion}% of today's target`;
+            return;
+        }
+
+        if (tab === 'checklist') {
+            const checklist = Logic.getChecklistProgress();
+            DOM.targetDsaText.textContent = 'CS Checklist';
+            DOM.targetAptitudeText.textContent = 'Pending Skills';
+            DOM.statDsa.textContent = String(checklist.completed);
+            DOM.statAptitude.textContent = String(checklist.pending);
+            DOM.statDsaLabel.textContent = 'Skills Completed';
+            DOM.statAptitudeLabel.textContent = 'Skills Pending';
+            DOM.statDsaBar.style.width = `${checklist.percent}%`;
+            DOM.statAptitudeBar.style.width = `${100 - checklist.percent}%`;
+            DOM.completionPercentage.textContent = `${checklist.percent}%`;
+            DOM.overallProgressBar.style.width = `${checklist.percent}%`;
+            DOM.quickSummaryTitle.textContent = 'Checklist Completion';
+            DOM.targetFeedback.textContent = `${checklist.completed}/${checklist.total} checklist items completed`;
+            DOM.bestLabel.textContent = 'Checklist Score';
+            DOM.bestStreak.textContent = `${checklist.percent}%`;
+            DOM.statStreak.innerHTML = `${checklist.completed} <span class="text-lg opacity-60">Done</span>`;
+            DOM.streakCaption.textContent = 'Skill Shield';
+            return;
+        }
+
+        if (tab === 'phase') {
+            const phaseSnapshot = Logic.getActivePhaseSnapshot();
+            if (phaseSnapshot) {
+                DOM.targetDsaText.textContent = phaseSnapshot.phase.title;
+                DOM.targetAptitudeText.textContent = 'Monthly Aptitude';
+                DOM.statDsa.textContent = String(phaseSnapshot.totals.dsa);
+                DOM.statAptitude.textContent = String(phaseSnapshot.totals.aptitude);
+                DOM.statDsaLabel.textContent = 'DSA This Month';
+                DOM.statAptitudeLabel.textContent = 'Aptitude This Month';
+                DOM.quickSummaryTitle.textContent = 'Current Phase Execution';
+                DOM.completionPercentage.textContent = `${phaseSnapshot.percent}%`;
+                DOM.overallProgressBar.style.width = `${phaseSnapshot.percent}%`;
+                DOM.targetFeedback.textContent = `${phaseSnapshot.phase.title} progress at ${phaseSnapshot.percent}%`;
+                DOM.bestLabel.textContent = 'Phase Rule';
+                DOM.bestStreak.textContent = phaseSnapshot.phase.rule;
+                DOM.statStreak.innerHTML = `${phaseSnapshot.percent} <span class="text-lg opacity-60">%</span>`;
+                DOM.streakCaption.textContent = 'Execution Score';
+            }
+            return;
+        }
+
+        if (tab === 'tracker') {
+            DOM.quickSummaryTitle.textContent = "Today's Target Progress";
+            DOM.streakCaption.textContent = 'Consistency Streak';
+        }
+    },
+
     renderWeeklyChart() {
         const { items, totalDsa, totalAptitude } = Logic.getWeeklyData();
         const maxScore = Math.max(...items.map(item => item.score), 1);
@@ -583,6 +692,7 @@ const UI = {
         UI.renderWeeklyChart();
         UI.renderPhaseProgress();
         UI.renderInsight(today, completion, streak.current);
+        UI.renderTopStripContext(today, targets);
     }
 };
 
@@ -624,7 +734,9 @@ function switchTab(id) {
         nav.classList.remove('text-themeLight', 'dark:text-gray-400');
         nav.classList.add('bg-themePrimary', 'text-white', 'shadow-xl', 'shadow-themePrimary/20');
     }
+    APP_STATE.activeTab = id;
     if (id === 'routine') UI.renderRoutine();
+    UI.renderAll();
 }
 
 function saveData() {
@@ -678,6 +790,9 @@ function loadData() {
         Storage.set('daily_routine', DEFAULT_ROUTINE);
         localStorage.setItem('routine_version', String(ROUTINE_VERSION));
     }
+
+    const activeTabElement = DOM.tabs.find(tab => tab.classList.contains('active'));
+    APP_STATE.activeTab = activeTabElement ? activeTabElement.id.replace('tab-', '') : 'dashboard';
 
     UI.updateHeader();
     UI.renderAll();
