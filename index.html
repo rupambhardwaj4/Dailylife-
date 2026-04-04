@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Productivity Dashboard - Rupam Bhardwaj</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232E5E99'/%3E%3Cpath d='M35 10L18 36h11l-3 18 20-30H34l1-14z' fill='white'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        themeLightest: '#E7F0FA',
+                        themeLight: '#7BA4D0',
+                        themePrimary: '#2E5E99',
+                        themeDark: '#0D2440',
+                        darkSurface: '#1E293B',
+                        darkBg: '#0F172A'
+                    },
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #7BA4D0; border-radius: 10px; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .bad-day-glow {
+            border: 2px solid #ef4444 !important;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+        
+        .progress-fill { transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popCheck { 0% { transform: scale(0.9); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        @keyframes streakBump { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+        
+        #save-indicator { transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
+        
+        .checkbox-pop { animation: popCheck 0.35s ease-out; }
+        .streak-bump { animation: streakBump 0.5s ease-out; }
+        .subtle-rise { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+        .subtle-rise:focus-within { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(46, 94, 153, 0.15); }
+        .routine-input:focus { border-bottom: 2px solid #2E5E99 !important; }
+    </style>
+</head>
+<body class="bg-themeLightest dark:bg-darkBg text-themeDark dark:text-gray-100 h-screen flex overflow-hidden p-4 gap-6 transition-colors duration-300">
+
+    <!-- Floating Save Indicator -->
+    <div id="save-indicator" class="fixed top-8 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-white px-4 py-2 rounded-full shadow-lg opacity-0 transform -translate-y-4 flex items-center space-x-2 font-bold text-sm">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <span>Saved OK</span>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white dark:bg-darkSurface rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] flex flex-col justify-between h-full z-20 relative overflow-hidden shrink-0 transition-all duration-300">
+        <div class="absolute -top-10 -left-10 w-40 h-40 bg-themeLightest dark:bg-themePrimary/10 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
+        <div class="z-10 flex flex-col h-full">
+            <div class="p-8 pb-4 flex items-center space-x-4 text-themeDark dark:text-white">
+                <div class="bg-gradient-to-br from-themePrimary to-themeDark text-white rounded-2xl p-3 shadow-xl transform hover:rotate-6 transition-transform">
+                    <i class="fa-solid fa-bolt-lightning text-xl"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xl font-black tracking-tight leading-none text-themeDark dark:text-white">Student<span class="text-themePrimary">HUB</span></span>
+                    <span class="text-[10px] font-bold text-themeLight uppercase tracking-widest mt-1">Consistency Pro</span>
+                </div>
+            </div>
+
+            <nav class="space-y-1.5 px-4 mt-8 flex-1">
+                <p class="px-5 text-[10px] font-black text-themeLight dark:text-gray-500 uppercase tracking-[0.2em] mb-4">Core Platform</p>
+                
+                <a href="#" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item group w-full flex items-center space-x-4 px-5 py-4 rounded-2xl bg-themePrimary text-white shadow-xl shadow-themePrimary/20 transition-all font-bold text-sm transform hover:scale-[1.02]">
+                    <i class="fa-solid fa-shapes text-lg"></i>
+                    <span>Overview</span>
+                </a>
+                
+                <a href="#" onclick="switchTab('tracker')" id="nav-tracker" class="nav-item group w-full flex items-center space-x-4 px-5 py-4 rounded-2xl text-themeLight dark:text-gray-400 hover:bg-themeLightest dark:hover:bg-gray-800/50 hover:text-themePrimary dark:hover:text-white transition-all font-bold text-sm transform hover:scale-[1.02]">
+                    <i class="fa-solid fa-fire-burner text-lg transition-transform group-hover:scale-110"></i>
+                    <span>Daily Flow</span>
+                </a>
+
+                <a href="#" onclick="switchTab('routine')" id="nav-routine" class="nav-item group w-full flex items-center space-x-4 px-5 py-4 rounded-2xl text-themeLight dark:text-gray-400 hover:bg-themeLightest dark:hover:bg-gray-800/50 hover:text-themePrimary dark:hover:text-white transition-all font-bold text-sm transform hover:scale-[1.02]">
+                    <i class="fa-solid fa-clock-rotate-left text-lg transition-transform group-hover:scale-110"></i>
+                    <span>Routine Map</span>
+                </a>
+                
+                <a href="#" onclick="switchTab('checklist')" id="nav-checklist" class="nav-item group w-full flex items-center space-x-4 px-5 py-4 rounded-2xl text-themeLight dark:text-gray-400 hover:bg-themeLightest dark:hover:bg-gray-800/50 hover:text-themePrimary dark:hover:text-white transition-all font-bold text-sm transform hover:scale-[1.02]">
+                    <i class="fa-solid fa-shield-halved text-lg transition-transform group-hover:scale-110"></i>
+                    <span>Skill Guard</span>
+                </a>
+
+                <a href="#" onclick="switchTab('phase')" id="nav-phase" class="nav-item group w-full flex items-center space-x-4 px-5 py-4 rounded-2xl text-themeLight dark:text-gray-400 hover:bg-themeLightest dark:hover:bg-gray-800/50 hover:text-themePrimary dark:hover:text-white transition-all font-bold text-sm transform hover:scale-[1.02]">
+                    <i class="fa-solid fa-calendar-days text-lg transition-transform group-hover:scale-110"></i>
+                    <span>Phase Progress</span>
+                </a>
+            </nav>
+
+            <div class="p-4 mb-4">
+                <div class="bg-gradient-to-br from-themeLightest/80 to-white dark:from-gray-800/80 dark:to-gray-900/80 p-5 rounded-[2rem] border border-themeLight/10 dark:border-gray-700/50 shadow-inner group">
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <div class="w-11 h-11 rounded-full bg-themePrimary text-white flex items-center justify-center font-black text-sm shadow-lg ring-2 ring-white/50">RB</div>
+                            <div class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full animate-pulse"></div>
+                        </div>
+                        <div class="flex flex-col flex-1 truncate">
+                            <span class="text-sm font-black text-themeDark dark:text-white truncate">Rupam Bhardwaj</span>
+                            <div class="flex items-center space-x-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-themePrimary"></span>
+                                <span class="text-[9px] font-black text-themePrimary uppercase tracking-widest">Active User</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        <header class="flex justify-between items-center py-6 px-4 z-10 shrink-0">
+            <div class="fade-in">
+                <h1 id="greeting" class="text-4xl font-extrabold text-themeDark dark:text-white tracking-tighter leading-none">Powering Up...</h1>
+                <div class="flex items-center space-x-3 mt-2">
+                    <span id="live-date" class="text-sm font-bold text-themeLight dark:text-gray-400">Loading timestamp...</span>
+                    <span class="w-1 h-1 rounded-full bg-themeLight opacity-50"></span>
+                    <span id="completion-badge" class="text-[10px] font-black bg-themePrimary/10 text-themePrimary px-2 py-0.5 rounded-full uppercase tracking-tighter">0% Completed</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-3 bg-white dark:bg-darkSurface pl-5 pr-2 py-1.5 rounded-full border border-themeLight/10 dark:border-gray-700/60 shadow-[0_4px_15px_rgb(0,0,0,0.02)]">
+                    <span class="text-[9px] font-black text-themeLight dark:text-gray-500 uppercase tracking-[0.2em]">Minimum Survival</span>
+                    <button onclick="toggleBadDay()" id="bad-day-toggle" class="w-11 h-6 bg-gray-100 dark:bg-gray-800 rounded-full relative transition-all group overflow-hidden">
+                        <div id="bad-day-knob" class="absolute left-1 top-1 w-4 h-4 bg-white dark:bg-gray-400 rounded-full transition-all transform shadow-md"></div>
+                        <div class="absolute inset-0 bg-red-500 opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                    </button>
+                </div>
+                
+                <div class="h-10 w-px bg-themeLight/10"></div>
+
+                <div class="flex items-center space-x-2">
+                    <button onclick="toggleTheme()" class="w-11 h-11 bg-white dark:bg-darkSurface rounded-2xl flex items-center justify-center text-themeLight dark:text-yellow-400 hover:bg-themeLightest dark:hover:bg-gray-800 transition-all border border-themeLight/5 shadow-sm">
+                        <i class="fa-solid fa-moon dark:hidden text-lg"></i>
+                        <i class="fa-solid fa-sun hidden dark:block text-lg"></i>
+                    </button>
+                    <button onclick="resetToday()" class="w-11 h-11 bg-white dark:bg-darkSurface rounded-2xl flex items-center justify-center text-themeLight dark:text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all border border-themeLight/5 shadow-sm" title="Reset Today">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto pb-8 px-4 space-y-8 scroll-smooth">
+            
+            <!-- Quick View Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- DSA & Target -->
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-7 shadow-sm border border-transparent hover:border-themePrimary/20 transition-all group relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-themePrimary/5 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>
+                    <div class="flex justify-between items-center relative z-10 mb-6">
+                        <div class="w-12 h-12 rounded-2xl bg-themeLightest dark:bg-themePrimary/20 text-themePrimary dark:text-themeLight flex items-center justify-center text-xl"><i class="fa-solid fa-code"></i></div>
+                        <div class="text-right">
+                            <span class="text-[10px] font-black text-themeLight dark:text-gray-500 uppercase tracking-widest block">Daily Goal</span>
+                            <span id="target-dsa-text" class="text-xs font-bold text-themePrimary">2 Problems</span>
+                        </div>
+                    </div>
+                    <div class="relative z-10">
+                        <p id="stat-dsa" class="text-5xl font-black text-themeDark dark:text-white mb-2">0</p>
+                        <p class="text-[11px] font-bold text-themeLight dark:text-gray-400 uppercase tracking-widest">DSA Solved</p>
+                        <div class="w-full h-2 mt-4 bg-themeLightest dark:bg-gray-800 rounded-full overflow-hidden">
+                            <div id="stat-dsa-bar" class="progress-fill h-full bg-gradient-to-r from-themePrimary to-themeLight" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aptitude -->
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-7 shadow-sm border border-transparent hover:border-yellow-500/20 transition-all group relative overflow-hidden">
+                    <div class="flex justify-between items-center relative z-10 mb-6">
+                        <div class="w-12 h-12 rounded-2xl bg-[#FFF9E6] dark:bg-yellow-900/30 text-[#FFAA00] flex items-center justify-center text-xl"><i class="fa-solid fa-brain"></i></div>
+                        <div class="text-right">
+                            <span class="text-[10px] font-black text-themeLight dark:text-gray-500 uppercase tracking-widest block">Daily Goal</span>
+                            <span id="target-aptitude-text" class="text-xs font-bold text-yellow-600">10 Questions</span>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="stat-aptitude" class="text-5xl font-black text-themeDark dark:text-white mb-2">0</p>
+                        <p class="text-[11px] font-bold text-themeLight dark:text-gray-400 uppercase tracking-widest">Aptitude Today</p>
+                        <div class="w-full h-2 mt-4 bg-themeLightest dark:bg-gray-800 rounded-full overflow-hidden">
+                            <div id="stat-aptitude-bar" class="progress-fill h-full bg-gradient-to-r from-yellow-400 to-yellow-600" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Combined Progress -->
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-7 shadow-sm border border-transparent hover:border-green-500/20 transition-all group">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="w-12 h-12 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-500 flex items-center justify-center text-xl"><i class="fa-solid fa-circle-check"></i></div>
+                        <div id="completion-percentage" class="text-2xl font-black text-green-600 dark:text-green-400">0%</div>
+                    </div>
+                    <p class="text-sm font-black text-themeDark dark:text-white mb-3">Overall Efficiency</p>
+                    <div class="w-full h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                        <div id="overall-progress-bar" class="progress-fill h-full bg-gradient-to-r from-green-400 to-green-600" style="width: 0%"></div>
+                    </div>
+                    <p id="target-feedback" class="text-[11px] font-black text-green-600 dark:text-green-400 mt-3 uppercase tracking-tight">You completed 0% of today's target</p>
+                    <p id="status-text" class="text-[10px] font-bold text-themeLight dark:text-gray-500 mt-3 uppercase tracking-tighter">Day hasn't started yet</p>
+                </div>
+
+                <!-- Streak Power -->
+                <div class="bg-gradient-to-br from-themePrimary to-[#0D2440] rounded-[2.5rem] p-7 shadow-2xl flex flex-col justify-between text-white relative overflow-hidden group">
+                    <i class="fa-solid fa-fire absolute -right-6 -bottom-6 text-9xl opacity-10 group-hover:scale-125 transition-transform duration-1000 rotate-12"></i>
+                    <div class="flex justify-between items-start relative z-10">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center text-xl shadow-inner"><i class="fa-solid fa-trophy"></i></div>
+                        <div class="text-right">
+                            <span class="text-[9px] font-black text-white/50 uppercase tracking-[0.2em] block">All-Time Best</span>
+                            <span id="best-streak" class="text-xs font-black text-themeLightest">0 Days</span>
+                        </div>
+                    </div>
+                    <div class="relative z-10 mt-6">
+                        <p id="stat-streak" class="text-5xl font-black mb-1">0 <span class="text-lg opacity-60">Days</span></p>
+                        <p class="text-[10px] font-black text-themeLightest/60 uppercase tracking-[0.2em]">Current Streak</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area Tabs -->
+            
+            <!-- Tab: Dashboard / Overview -->
+            <div id="tab-dashboard" class="tab-content active transition-all space-y-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Insight Panel -->
+                    <div class="lg:col-span-1 bg-white dark:bg-darkSurface rounded-[2.5rem] p-8 shadow-sm border border-themeLight/5 flex flex-col justify-between min-h-[300px]">
+                        <div>
+                            <div class="flex items-center space-x-3 mb-6">
+                                <div class="w-1.5 h-6 bg-themePrimary rounded-full"></div>
+                                <h3 class="text-lg font-black text-themeDark dark:text-white">Today's Insight</h3>
+                            </div>
+                            <div id="insight-container" class="space-y-4">
+                                <div class="p-5 rounded-3xl bg-themeLightest/40 dark:bg-gray-800/40 border border-themeLight/10 border-dashed">
+                                    <p id="insight-text" class="text-sm font-bold text-themeDark/80 dark:text-gray-300 leading-relaxed italic">"Start your day by smashing a DSA problem. Your streak is waiting!"</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-themeLight/5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-black text-themeLight uppercase tracking-widest">Recommended Next</span>
+                                <button onclick="switchTab('tracker')" class="text-[10px] font-black text-themePrimary hover:underline uppercase tracking-widest">Update Tracker →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Chart -->
+                    <div class="lg:col-span-2 bg-white dark:bg-darkSurface rounded-[2.5rem] p-8 shadow-sm border border-themeLight/5">
+                        <div class="flex justify-between items-center mb-10">
+                            <h3 class="text-lg font-black text-themeDark dark:text-white flex items-center">
+                                <span class="w-1.5 h-6 bg-themePrimary rounded-full mr-3"></span>Activity Signature
+                            </h3>
+                            <div class="flex items-center space-x-4">
+                                <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-themePrimary shadow-sm"></span><span class="text-[10px] font-bold text-themeLight uppercase tracking-widest">Effort Score</span></span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-end justify-between h-48 px-4" id="weekly-chart">
+                            <!-- Bars generated via JS -->
+                            <div class="flex flex-col items-center space-y-3 w-full">
+                                <div class="w-12 bg-themeLightest dark:bg-gray-800 rounded-2xl h-0 transition-all duration-1000 relative group animate-pulse"></div>
+                                <span class="text-[10px] font-black text-themeLight uppercase tracking-wider">Loading</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-8 grid grid-cols-2 gap-4">
+                            <div class="bg-themeLightest/30 dark:bg-gray-800/30 p-4 rounded-3xl border border-themeLight/5">
+                                <span class="text-[9px] font-black text-themeLight dark:text-gray-500 uppercase tracking-[0.2em] block mb-1">Weekly DSA Total</span>
+                                <p id="weekly-dsa" class="text-2xl font-black text-themeDark dark:text-white">0</p>
+                            </div>
+                            <div class="bg-themeLightest/30 dark:bg-gray-800/30 p-4 rounded-3xl border border-themeLight/5">
+                                <span class="text-[9px] font-black text-themeLight dark:text-gray-500 uppercase tracking-[0.2em] block mb-1">Aptitude Aggregated</span>
+                                <p id="weekly-aptitude" class="text-2xl font-black text-themeDark dark:text-white">0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Daily Tracker -->
+            <div id="tab-tracker" class="tab-content transition-all space-y-8">
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-10 shadow-sm border border-themeLight/5">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+                        <div>
+                            <h3 class="text-2xl font-black text-themeDark dark:text-white leading-none">Daily Flow Input</h3>
+                            <p class="text-sm font-bold text-themeLight dark:text-gray-500 mt-2 italic">Be honest with yourself. Progress isn't linear.</p>
+                        </div>
+                        <div class="bg-themeLightest/50 dark:bg-gray-800/50 px-6 py-3 rounded-2xl flex items-center space-x-4 border border-themeLight/10">
+                            <i class="fa-solid fa-clock text-themePrimary"></i>
+                            <span id="today-target-summary" class="text-sm font-black text-themeDark dark:text-white uppercase tracking-tighter">Today's Target: DSA 2 • Aptitude 10</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-10 p-6 rounded-[2rem] bg-themeLightest/30 dark:bg-gray-800/30 border border-themeLight/10">
+                        <div class="flex items-center justify-between mb-5">
+                            <h4 class="text-sm font-black text-themeDark dark:text-white uppercase tracking-[0.15em]">Daily Target Panel</h4>
+                            <span class="text-[10px] font-black text-themePrimary uppercase tracking-widest">Reality Mode</span>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-themeLight/10">
+                                <p class="text-[10px] font-black text-themeLight uppercase tracking-widest">Target DSA</p>
+                                <p id="panel-target-dsa" class="text-lg font-black text-themePrimary mt-1">2 Problems</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-themeLight/10">
+                                <p class="text-[10px] font-black text-themeLight uppercase tracking-widest">Target Aptitude</p>
+                                <p id="panel-target-aptitude" class="text-lg font-black text-yellow-600 mt-1">10 Questions</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-themeLight/10">
+                                <p class="text-[10px] font-black text-themeLight uppercase tracking-widest">English</p>
+                                <p id="panel-target-english" class="text-lg font-black text-themeDark dark:text-white mt-1">Required</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-themeLight/10">
+                                <p class="text-[10px] font-black text-themeLight uppercase tracking-widest">Workout</p>
+                                <p id="panel-target-workout" class="text-lg font-black text-green-600 mt-1">Required</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                        <!-- Numerical -->
+                        <div class="space-y-8">
+                            <div id="dsa-input-container" class="relative group p-6 rounded-[2rem] bg-themeLightest/20 dark:bg-gray-800/20 border-2 border-transparent transition-all subtle-rise">
+                                <label class="block text-[11px] font-black text-themeLight dark:text-gray-500 uppercase tracking-[0.2em] mb-4">DSA Core Problems</label>
+                                <div class="flex items-center space-x-6">
+                                    <input type="number" id="input-dsa" value="0" min="0" onchange="saveData()"
+                                        class="flex-1 px-5 py-4 rounded-2xl bg-white dark:bg-gray-900 border-2 border-themeLight/10 dark:border-gray-700 focus:border-themePrimary focus:ring-0 text-3xl font-black text-themeDark dark:text-white transition-all outline-none">
+                                    <div class="flex flex-col text-center w-20">
+                                        <span id="dsa-perc" class="text-lg font-black text-themePrimary">0%</span>
+                                        <span class="text-[9px] font-black text-themeLight uppercase">Progress</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="aptitude-input-container" class="relative group p-6 rounded-[2rem] bg-themeLightest/20 dark:bg-gray-800/20 border-2 border-transparent transition-all subtle-rise">
+                                <label class="block text-[11px] font-black text-themeLight dark:text-gray-500 uppercase tracking-[0.2em] mb-4">Aptitude / Critical Thinking</label>
+                                <div class="flex items-center space-x-6">
+                                    <input type="number" id="input-aptitude" value="0" min="0" onchange="saveData()"
+                                        class="flex-1 px-5 py-4 rounded-2xl bg-white dark:bg-gray-900 border-2 border-themeLight/10 dark:border-gray-700 focus:border-yellow-500 focus:ring-0 text-3xl font-black text-themeDark dark:text-white transition-all outline-none">
+                                    <div class="flex flex-col text-center w-20">
+                                        <span id="apt-perc" class="text-lg font-black text-yellow-600">0%</span>
+                                        <span class="text-[9px] font-black text-themeLight uppercase">Progress</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Checkboxes -->
+                        <div class="grid grid-cols-1 gap-5">
+                            <label id="english-label" class="flex items-center justify-between p-6 rounded-[2rem] bg-themeLightest/20 dark:bg-gray-800/20 cursor-pointer hover:bg-themeLightest/40 dark:hover:bg-gray-800/40 transition-all border-2 border-transparent">
+                                <div class="flex items-center space-x-5">
+                                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-gray-900 flex items-center justify-center text-themePrimary border border-themeLight/5"><i class="fa-solid fa-language"></i></div>
+                                    <span class="text-base font-black text-themeDark dark:text-white">English Mastery <span class="text-xs text-red-500 ml-1 italic font-bold">*Required</span></span>
+                                </div>
+                                <input type="checkbox" id="check-english" onchange="saveData()" class="w-7 h-7 rounded-lg text-themePrimary focus:ring-themePrimary border-themeLight/20 bg-white dark:bg-gray-900 transition-all">
+                            </label>
+                            
+                            <label id="workout-label" class="flex items-center justify-between p-6 rounded-[2rem] bg-themeLightest/20 dark:bg-gray-800/20 cursor-pointer hover:bg-themeLightest/40 dark:hover:bg-gray-800/40 transition-all border-2 border-transparent">
+                                <div class="flex items-center space-x-5">
+                                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-gray-900 flex items-center justify-center text-green-500 border border-themeLight/5"><i class="fa-solid fa-dumbbell"></i></div>
+                                    <span class="text-base font-black text-themeDark dark:text-white">Workout Session <span class="text-[10px] text-themeLight ml-2 uppercase font-black tracking-widest">(Bonus)</span></span>
+                                </div>
+                                <input type="checkbox" id="check-workout" onchange="saveData()" class="w-7 h-7 rounded-lg text-green-500 focus:ring-green-500 border-themeLight/20 bg-white dark:bg-gray-900 transition-all">
+                            </label>
+
+                            <label id="subjects-label" class="flex items-center justify-between p-6 rounded-[2rem] bg-themeLightest/20 dark:bg-gray-800/20 cursor-pointer hover:bg-themeLightest/40 dark:hover:bg-gray-800/40 transition-all border-2 border-transparent">
+                                <div class="flex items-center space-x-5">
+                                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-gray-900 flex items-center justify-center text-purple-500 border border-themeLight/5"><i class="fa-solid fa-book-open"></i></div>
+                                    <span class="text-base font-black text-themeDark dark:text-white">Core Subjects</span>
+                                </div>
+                                <input type="checkbox" id="check-subjects" onchange="saveData()" class="w-7 h-7 rounded-lg text-purple-500 focus:ring-purple-500 border-themeLight/20 bg-white dark:bg-gray-900 transition-all">
+                            </label>
+
+                            <label id="project-label" class="flex items-center justify-between p-6 rounded-[2rem] bg-themeLightest/20 dark:bg-gray-800/20 cursor-pointer hover:bg-themeLightest/40 dark:hover:bg-gray-800/40 transition-all border-2 border-transparent">
+                                <div class="flex items-center space-x-5">
+                                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-gray-900 flex items-center justify-center text-orange-500 border border-themeLight/5"><i class="fa-solid fa-laptop-code"></i></div>
+                                    <span class="text-base font-black text-themeDark dark:text-white">Project Dev</span>
+                                </div>
+                                <input type="checkbox" id="check-project" onchange="saveData()" class="w-7 h-7 rounded-lg text-orange-500 focus:ring-orange-500 border-themeLight/20 bg-white dark:bg-gray-900 transition-all">
+                            </label>
+                        </div>
+                    </div>
+                    <div id="bad-day-message" class="hidden mt-8 p-5 rounded-3xl border border-red-400/30 bg-red-50 dark:bg-red-900/20">
+                        <p class="text-sm font-black text-red-700 dark:text-red-300">Minimum mode activated: Just survive today.</p>
+                        <p class="text-xs font-bold text-red-600/90 dark:text-red-200/80 mt-2 uppercase tracking-wide">Suggested baseline: 1 DSA • 5 Aptitude • English</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Routine Map -->
+            <div id="tab-routine" class="tab-content transition-all space-y-8">
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-10 shadow-sm border border-themeLight/5">
+                    <div class="flex justify-between items-center mb-10">
+                        <h3 class="text-2xl font-black text-themeDark dark:text-white leading-none flex items-center">
+                            <span class="w-2 h-7 bg-themePrimary rounded-full mr-4"></span>Daily Routine Grid
+                        </h3>
+                        <p class="text-[10px] font-black text-themeLight uppercase tracking-widest italic">Standard Day Architecture</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6" id="routine-grid">
+                        <!-- Items generated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Skill Guard (Checklist) -->
+            <div id="tab-checklist" class="tab-content transition-all space-y-8">
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-10 shadow-sm border border-themeLight/5">
+                    <div class="flex items-center justify-between mb-10">
+                        <h3 class="text-2xl font-black text-themeDark dark:text-white flex items-center">
+                            <span class="w-2 h-7 bg-themePrimary rounded-full mr-4"></span>Skill Shield Inventory
+                        </h3>
+                        <span class="bg-themePrimary/10 text-themePrimary px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest">CS Core Knowledge</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8" id="checklist-container">
+                        <!-- Core Prep -->
+                        <div class="p-8 rounded-[2.5rem] bg-themeLightest/20 dark:bg-gray-800/20 border border-themeLight/5 group hover:border-themePrimary/20 transition-all">
+                            <h4 class="font-black text-themePrimary dark:text-themeLight mb-6 text-sm uppercase tracking-[0.2em] flex items-center">
+                                <i class="fa-solid fa-microchip mr-2"></i> Architecture & OS
+                            </h4>
+                            <div class="space-y-4">
+                                <label class="flex items-center space-x-4 cursor-pointer group/item">
+                                    <div class="custom-check relative">
+                                        <input type="checkbox" class="cs-check w-6 h-6 rounded-lg text-themePrimary focus:ring-themePrimary border-themeLight/20 bg-white dark:bg-gray-900 transition-all" data-key="os">
+                                    </div>
+                                    <span class="text-sm font-bold text-themeDark dark:text-gray-300 group-hover/item:text-themePrimary transition-colors">Operating Systems Concepts</span>
+                                </label>
+                                <label class="flex items-center space-x-4 cursor-pointer group/item">
+                                    <input type="checkbox" class="cs-check w-6 h-6 rounded-lg text-themePrimary focus:ring-themePrimary border-themeLight/20 bg-white dark:bg-gray-900 transition-all" data-key="dbms">
+                                    <span class="text-sm font-bold text-themeDark dark:text-gray-300 group-hover/item:text-themePrimary transition-colors">DBMS & Normalization</span>
+                                </label>
+                                <label class="flex items-center space-x-4 cursor-pointer group/item">
+                                    <input type="checkbox" class="cs-check w-6 h-6 rounded-lg text-themePrimary focus:ring-themePrimary border-themeLight/20 bg-white dark:bg-gray-900 transition-all" data-key="cn">
+                                    <span class="text-sm font-bold text-themeDark dark:text-gray-300 group-hover/item:text-themePrimary transition-colors">Network Protocols (OSI/TCP)</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Dev Tools -->
+                        <div class="p-8 rounded-[2.5rem] bg-themeLightest/20 dark:bg-gray-800/20 border border-themeLight/5 group hover:border-purple-500/20 transition-all">
+                            <h4 class="font-black text-purple-600 dark:text-purple-400 mb-6 text-sm uppercase tracking-[0.2em] flex items-center">
+                                <i class="fa-solid fa-screwdriver-wrench mr-2"></i> Mastery Tools
+                            </h4>
+                            <div class="space-y-4">
+                                <label class="flex items-center space-x-4 cursor-pointer group/item">
+                                    <input type="checkbox" class="cs-check w-6 h-6 rounded-lg text-purple-600 focus:ring-purple-600 border-themeLight/20 bg-white dark:bg-gray-900 transition-all" data-key="java">
+                                    <span class="text-sm font-bold text-themeDark dark:text-gray-300 group-hover/item:text-purple-500 transition-colors">Advanced Java / OOPs</span>
+                                </label>
+                                <label class="flex items-center space-x-4 cursor-pointer group/item">
+                                    <input type="checkbox" class="cs-check w-6 h-6 rounded-lg text-purple-600 focus:ring-purple-600 border-themeLight/20 bg-white dark:bg-gray-900 transition-all" data-key="linux">
+                                    <span class="text-sm font-bold text-themeDark dark:text-gray-300 group-hover/item:text-purple-500 transition-colors">Command Line & Git Mastery</span>
+                                </label>
+                                <label class="flex items-center space-x-4 cursor-pointer group/item">
+                                    <input type="checkbox" class="cs-check w-6 h-6 rounded-lg text-purple-600 focus:ring-purple-600 border-themeLight/20 bg-white dark:bg-gray-900 transition-all" data-key="system-design">
+                                    <span class="text-sm font-bold text-themeDark dark:text-gray-300 group-hover/item:text-purple-500 transition-colors">Scalable System Design</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Phase Progress -->
+            <div id="tab-phase" class="tab-content transition-all space-y-8">
+                <div class="bg-white dark:bg-darkSurface rounded-[2.5rem] p-10 shadow-sm border border-themeLight/5">
+                    <div class="flex items-center justify-between mb-8">
+                        <h3 class="text-2xl font-black text-themeDark dark:text-white flex items-center">
+                            <span class="w-2 h-7 bg-themePrimary rounded-full mr-4"></span>Phase Progress
+                        </h3>
+                        <span id="phase-current-tag" class="bg-themePrimary/10 text-themePrimary px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest">Current Phase</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="phase-cards">
+                        <!-- Phase cards rendered by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>
