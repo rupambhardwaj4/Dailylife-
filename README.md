@@ -1,3 +1,8 @@
+```text
+Dailylife- / repository
+$ cat README.md
+```
+
 # 🚀 Student Productivity Dashboard
 
 A **single-file, no-setup productivity system** designed for students who want structure without complexity.
